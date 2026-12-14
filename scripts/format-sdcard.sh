@@ -9,7 +9,9 @@ DISK="${1:-}"
 DISK="${DISK#/dev/}"
 
 INFO="$(diskutil info "$DISK")" || die "no such disk $DISK"
-grep -qE 'Internal: *No' <<<"$INFO" || die "$DISK is not an external disk; refusing"
+# Newer macOS omits the "Internal:" line, so refuse on any sign of internal instead.
+if grep -qE 'Internal: *Yes|Device Location: *Internal' <<<"$INFO"; then die "$DISK is an internal disk; refusing"; fi
+grep -qE 'Internal: *No|Device Location: *External' <<<"$INFO" || die "$DISK is not an external disk; refusing"
 grep -qE 'Device Location: *External|Removable Media: *(Removable|Yes)|Protocol: *(USB|Secure Digital)' <<<"$INFO" \
   || die "$DISK does not look like a removable card; refusing"
 BYTES="$(awk -F'[()]' '/Disk Size/{print $2}' <<<"$INFO" | awk '{print $1}')"

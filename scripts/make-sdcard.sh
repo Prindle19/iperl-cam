@@ -61,7 +61,7 @@ info "SD tree ready ($(du -sh "$OUT" | awk '{print $1}'))"
 [[ "$VOLUME" == /Volumes/* ]] || die "--volume must be under /Volumes"
 FS="$(diskutil info "$VOLUME" 2>/dev/null | awk -F': *' '/File System Personality/{print $2}')"
 [[ "$FS" == *FAT32* ]] || die "$VOLUME is '$FS', not FAT32. Format it first (scripts/format-sdcard.sh)"
-if diskutil info "$VOLUME" | grep -qE 'Internal: *Yes'; then die "$VOLUME is an internal disk"; fi
+if diskutil info "$VOLUME" | grep -qE 'Internal: *Yes|Device Location: *Internal'; then die "$VOLUME is an internal disk"; fi
 
 echo "This replaces everything on $VOLUME ($(diskutil info "$VOLUME" | awk -F': *' '/Disk Size/{print $2}' | cut -d'(' -f1))."
 read -r -p "Type 'yes' to continue: " ans

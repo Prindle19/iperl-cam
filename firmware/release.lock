@@ -1,0 +1,5 @@
+# Pinned AI-on-the-edge-device release used by scripts/flash.sh and scripts/make-sdcard.sh.
+# Bump these three lines together; the SHA256 is checked after every download.
+VERSION=v16.1.0
+ZIP=AI-on-the-edge-device__manual-setup__v16.1.0.zip
+SHA256=91da6bdf01a774165ffa4073b2c51a1a34ab793807ce7287ccfb6fc8595bf49e

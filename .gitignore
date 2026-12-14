@@ -1,0 +1,11 @@
+# Downloaded release packages and generated SD-card trees
+/.cache/
+/build/
+# Python virtualenv for esptool
+/.venv/
+__pycache__/
+# Never commit Wi-Fi or MQTT secrets
+wlan.ini
+secrets.env
+*.local.ini
+.DS_Store

@@ -1,0 +1,33 @@
+# Fallback if MQTT is awkward: the firmware POSTs each reading to a Home Assistant webhook
+# (same pattern as the gas meter from the gasman Pi). UNTESTED end to end.
+#
+# 1. Pick a long random webhook id, e.g.  python3 -c "import secrets;print('iperl-'+secrets.token_hex(12))"
+# 2. Paste this under the existing `template:` list in configuration.yaml, with that id.
+# 3. On the device: Settings > Configuration > Webhook, enable it,
+#    Uri = http://<home assistant IP>:8123/api/webhook/<id>, ApiKey = unused, Upload image off.
+#
+# The firmware sends a JSON list with one entry per number ("main"); value is a string.
+# Readings the firmware rejected (error other than "no error") keep the previous state.
+  - triggers:
+      - trigger: webhook
+        webhook_id: REPLACE_WITH_YOUR_ID
+        allowed_methods: [POST]
+        local_only: true
+    sensor:
+      - name: Water meter
+        unique_id: iperl_cam_water_total_webhook
+        icon: mdi:water
+        device_class: water
+        state_class: total_increasing
+        unit_of_measurement: gal
+        state: >-
+          {% set r = (trigger.json | default([]) | selectattr('name', 'eq', 'main') | list | first) | default(none) %}
+          {% if r and r.error == 'no error' and r.value | is_number %}
+            {{ r.value | float }}
+          {% else %}
+            {{ this.state | default('unknown') }}
+          {% endif %}
+        attributes:
+          raw: "{{ (trigger.json | default([]) | first | default({})).get('rawValue') }}"
+          error: "{{ (trigger.json | default([]) | first | default({})).get('error') }}"
+          rate_gal_min: "{{ (trigger.json | default([]) | first | default({})).get('rate') }}"

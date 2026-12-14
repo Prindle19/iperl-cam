@@ -1,0 +1,35 @@
+# Only needed if MQTT discovery is off. With HomeassistantDiscovery = true (the preset's
+# default) Home Assistant creates these entities itself under an "iperl-cam" device.
+# Paste under `mqtt:` in configuration.yaml. Topics assume MainTopic = iperl-cam.
+mqtt:
+  sensor:
+    - name: Water meter
+      unique_id: iperl_cam_water_total
+      state_topic: iperl-cam/main/value
+      unit_of_measurement: gal
+      device_class: water
+      state_class: total_increasing
+      icon: mdi:water
+      availability_topic: iperl-cam/connection
+      payload_available: connected
+      payload_not_available: connection lost
+
+    - name: Water flow
+      unique_id: iperl_cam_water_rate
+      state_topic: iperl-cam/main/rate_per_time_unit
+      unit_of_measurement: gal/min
+      device_class: volume_flow_rate
+      state_class: measurement
+      icon: mdi:water-pump
+      availability_topic: iperl-cam/connection
+      payload_available: connected
+      payload_not_available: connection lost
+
+    - name: Water meter read error
+      unique_id: iperl_cam_water_error
+      state_topic: iperl-cam/main/error
+      icon: mdi:water-alert
+      entity_category: diagnostic
+      availability_topic: iperl-cam/connection
+      payload_available: connected
+      payload_not_available: connection lost

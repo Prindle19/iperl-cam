@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iperl-cam focus &amp; glare</title>
+<style>
+  :root { color-scheme: light dark; --accent: #0a7d55; --warn: #b4530a; --bad: #b42318; }
+  body { font: 15px/1.4 system-ui, -apple-system, sans-serif; margin: 0; padding: 12px; max-width: 980px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 12px; opacity: .8; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #8884; background: #8881; cursor: pointer; }
+  button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  label { display: inline-flex; gap: 6px; align-items: center; }
+  input[type=number] { width: 5em; font: inherit; }
+  .wrap { position: relative; display: inline-block; max-width: 100%; }
+  canvas#img { max-width: 100%; height: auto; border: 1px solid #8884; cursor: crosshair; display: block; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 10px 0; }
+  .stat { border: 1px solid #8884; border-radius: 8px; padding: 8px 10px; }
+  .stat .k { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+  .stat .v { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .stat .h { font-size: 12px; opacity: .75; }
+  canvas#hist { width: 100%; height: 90px; border: 1px solid #8884; display: block; }
+  .good { color: var(--accent); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  details { margin-top: 12px; }
+  #msg { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>Focus &amp; glare check</h1>
+<p class="lead">Drag a box around the digits, start live capture, then turn the lens slowly and watch
+<b>Sharpness</b> climb to its peak. Glare is the share of blown-out pixels inside the box.
+<a href="/">Back to the main UI</a></p>
+
+<div class="bar">
+  <button id="live">Start live</button>
+  <button id="once">One shot</button>
+  <label>LED settle (ms) <input id="delay" type="number" min="0" max="5000" step="100" value="600"></label>
+  <button id="ledon">LED on</button>
+  <button id="ledoff">LED off</button>
+  <button id="reset">Reset peak</button>
+  <span id="msg"></span>
+</div>
+
+<div class="wrap"><canvas id="img" width="640" height="480"></canvas></div>
+
+<div class="stats">
+  <div class="stat"><div class="k">Sharpness</div><div class="v" id="sharp">–</div><div class="h">higher is better; compare, not absolute</div></div>
+  <div class="stat"><div class="k">Peak so far</div><div class="v" id="peak">–</div><div class="h" id="peakpct">turn back toward the peak</div></div>
+  <div class="stat"><div class="k">Glare</div><div class="v" id="glare">–</div><div class="h">% pixels ≥ 250 in the box; aim for 0</div></div>
+  <div class="stat"><div class="k">Brightness</div><div class="v" id="mean">–</div><div class="h">mean 0–255 in the box; ~90–170 is comfortable</div></div>
+  <div class="stat"><div class="k">Contrast</div><div class="v" id="contrast">–</div><div class="h">spread of the box; higher reads better</div></div>
+</div>
+<canvas id="hist" width="900" height="90"></canvas>
+
+<details>
+<summary>How to use this</summary>
+<ol>
+  <li>Put the camera in its final position over the meter (lid open, mount seated).</li>
+  <li>Drag a rectangle tightly around the nine LCD digits. Without a box the whole frame is measured.</li>
+  <li>Click <b>Start live</b>. Each frame flashes the LED, waits the settle time, and takes a photo (about 1–3 s per frame).</li>
+  <li>Turn the lens a few degrees at a time, pausing for a frame or two. Sharpness rises as the digits come into focus,
+      then falls once you pass it: go back to the peak.</li>
+  <li>If <b>Glare</b> is above zero, a reflection sits on the digits: tilt the board slightly, add a paper diffuser over
+      the LED, or lower <i>LED intensity</i> on the Reference Image page, then check again.</li>
+  <li>Stop live capture before running the setup wizard steps; the camera can only do one thing at a time.</li>
+</ol>
+<p>This page only takes photos with the device's own <code>/capture_with_flashlight</code>, <code>/lighton</code> and
+<code>/lightoff</code> endpoints; it changes no settings. LED intensity, exposure and rotation are set on the
+device's Reference Image page.</p>
+</details>
+
+<script>
+(function () {
+  const img = document.getElementById('img'), ctx = img.getContext('2d', { willReadFrequently: true });
+  const hist = document.getElementById('hist'), hctx = hist.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let live = false, busy = false, peak = 0, roi = null, drag = null, lastFrame = null;
+  const history = [];
+  // Allows testing against a stand-in server: focus.html?src=/some/image.jpg
+  const params = new URLSearchParams(location.search);
+  const srcOverride = params.get('src');
+
+  function msg(t, cls) { const m = $('msg'); m.textContent = t || ''; m.className = cls || ''; }
+
+  function captureUrl() {
+    if (srcOverride) return srcOverride + (srcOverride.includes('?') ? '&' : '?') + 't=' + Date.now();
+    const d = Math.max(0, Math.min(5000, parseInt($('delay').value, 10) || 0));
+    return '/capture_with_flashlight?delay=' + d + '&t=' + Date.now();
+  }
+
+  async function grab() {
+    if (busy) return;
+    busy = true;
+    try {
+      const r = await fetch(captureUrl(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120));
+      const bmp = await createImageBitmap(await r.blob());
+      if (img.width !== bmp.width || img.height !== bmp.height) { img.width = bmp.width; img.height = bmp.height; }
+      ctx.drawImage(bmp, 0, 0);
+      lastFrame = ctx.getImageData(0, 0, img.width, img.height);
+      analyse();
+      msg('');
+    } catch (e) {
+      msg('Capture failed: ' + e.message, 'bad');
+      setLive(false);
+    } finally {
+      busy = false;
+    }
+  }
+
+  function box() {
+    if (!roi) return { x: 0, y: 0, w: img.width, h: img.height };
+    const x = Math.max(0, Math.min(roi.x0, roi.x1)), y = Math.max(0, Math.min(roi.y0, roi.y1));
+    const w = Math.min(img.width - x, Math.abs(roi.x1 - roi.x0)), h = Math.min(img.height - y, Math.abs(roi.y1 - roi.y0));
+    return (w < 8 || h < 8) ? { x: 0, y: 0, w: img.width, h: img.height } : { x, y, w, h };
+  }
+
+  // Exposed for tests: metrics over an RGBA buffer region.
+  function metrics(data, width, b) {
+    const n = b.w * b.h, g = new Float32Array(n);
+    let sum = 0, sum2 = 0, sat = 0;
+    for (let yy = 0; yy < b.h; yy++) {
+      let p = ((b.y + yy) * width + b.x) * 4;
+      for (let xx = 0; xx < b.w; xx++, p += 4) {
+        const v = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+        g[yy * b.w + xx] = v; sum += v; sum2 += v * v; if (v >= 250) sat++;
+      }
+    }
+    // Variance of the Laplacian: the standard "how sharp is this" number.
+    let ls = 0, ls2 = 0, m = 0;
+    for (let yy = 1; yy < b.h - 1; yy++) {
+      for (let xx = 1; xx < b.w - 1; xx++) {
+        const i = yy * b.w + xx;
+        const lap = g[i - 1] + g[i + 1] + g[i - b.w] + g[i + b.w] - 4 * g[i];
+        ls += lap; ls2 += lap * lap; m++;
+      }
+    }
+    const mean = sum / n, sd = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+    const lm = m ? ls / m : 0, sharp = m ? ls2 / m - lm * lm : 0;
+    return { sharp, glare: 100 * sat / n, mean, contrast: sd };
+  }
+  window.iperlFocusMetrics = metrics;
+
+  function analyse() {
+    if (!lastFrame) return;
+    ctx.putImageData(lastFrame, 0, 0);
+    const b = box(), r = metrics(lastFrame.data, img.width, b);
+    if (roi) { ctx.strokeStyle = '#00e0a0'; ctx.lineWidth = 2; ctx.strokeRect(b.x + .5, b.y + .5, b.w, b.h); }
+    peak = Math.max(peak, r.sharp);
+    $('sharp').textContent = r.sharp.toFixed(0);
+    $('peak').textContent = peak.toFixed(0);
+    const pct = peak ? 100 * r.sharp / peak : 0;
+    $('peakpct').textContent = pct.toFixed(0) + '% of peak' + (pct >= 95 ? ' – at the peak' : '');
+    $('sharp').className = 'v ' + (pct >= 95 ? 'good' : pct >= 80 ? 'warn' : 'bad');
+    $('glare').textContent = r.glare.toFixed(1) + '%';
+    $('glare').className = 'v ' + (r.glare < 0.1 ? 'good' : r.glare < 1 ? 'warn' : 'bad');
+    $('mean').textContent = r.mean.toFixed(0);
+    $('mean').className = 'v ' + (r.mean >= 90 && r.mean <= 170 ? 'good' : 'warn');
+    $('contrast').textContent = r.contrast.toFixed(0);
+    history.push(r.sharp); if (history.length > 120) history.shift();
+    drawHist();
+  }
+
+  function drawHist() {
+    const w = hist.width, h = hist.height; hctx.clearRect(0, 0, w, h);
+    if (!history.length) return;
+    const max = Math.max(...history, 1);
+    hctx.strokeStyle = '#0a7d55'; hctx.lineWidth = 2; hctx.beginPath();
+    history.forEach((v, i) => {
+      const x = history.length === 1 ? w / 2 : i * (w - 4) / (history.length - 1) + 2;
+      const y = h - 4 - (v / max) * (h - 8);
+      i ? hctx.lineTo(x, y) : hctx.moveTo(x, y);
+    });
+    hctx.stroke();
+  }
+
+  async function loop() { while (live) { await grab(); await new Promise(r => setTimeout(r, 150)); } }
+  function setLive(on) { live = on; $('live').textContent = on ? 'Stop live' : 'Start live'; $('live').classList.toggle('on', on); if (on) loop(); }
+
+  function toCanvas(ev) {
+    const r = img.getBoundingClientRect();
+    return { x: Math.round((ev.clientX - r.left) * img.width / r.width), y: Math.round((ev.clientY - r.top) * img.height / r.height) };
+  }
+  img.addEventListener('pointerdown', ev => { const p = toCanvas(ev); drag = true; roi = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; img.setPointerCapture(ev.pointerId); });
+  img.addEventListener('pointermove', ev => { if (!drag) return; const p = toCanvas(ev); roi.x1 = p.x; roi.y1 = p.y; analyse(); });
+  img.addEventListener('pointerup', () => { drag = false; peak = 0; history.length = 0; analyse(); });
+
+  $('live').onclick = () => setLive(!live);
+  $('once').onclick = () => grab();
+  $('reset').onclick = () => { peak = 0; history.length = 0; analyse(); };
+  async function light(path) {
+    try { const r = await fetch(path, { cache: 'no-store' }); msg(r.ok ? 'LED ' + (path === '/lighton' ? 'on' : 'off') : 'HTTP ' + r.status, r.ok ? '' : 'bad'); }
+    catch (e) { msg('LED request failed: ' + e.message, 'bad'); }
+  }
+  $('ledon').onclick = () => light('/lighton');
+  $('ledoff').onclick = () => light('/lightoff');
+  window.addEventListener('beforeunload', () => { live = false; });
+})();
+</script>
+</body>
+</html>

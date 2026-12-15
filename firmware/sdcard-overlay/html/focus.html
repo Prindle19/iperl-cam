@@ -197,6 +197,9 @@ device's Reference Image page.</p>
   $('ledon').onclick = () => light('/lighton');
   $('ledoff').onclick = () => light('/lightoff');
   window.addEventListener('beforeunload', () => { live = false; });
+  // Show a frame straight away so the page is never blank on open.
+  msg('Taking a first picture...');
+  grab();
 })();
 </script>
 </body>

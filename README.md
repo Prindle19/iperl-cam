@@ -163,10 +163,10 @@ The board boots into the setup wizard (`SetupMode = true` in the preset):
 - **Recognition** page: each digit with what the model saw. All nine should be right.
   If some aren't, try another digit model in Settings > Configuration > Digits
   (`dig-class100-0182`, `dig-cont_0900`), then re-check.
-- **Units and decimals**: the preset reports the digits as one whole number of gallons
-  (`DecimalShift = 0`). ⚠️ unconfirmed: if the iPERL's last digit is tenths of a gallon,
-  set `DecimalShift` to `-1`. To tell: run a tap for a few seconds and watch which digit moves
-  (a fast-moving last digit is tenths), or compare with a water bill.
+- **Units and decimals**: the iPERL prints no decimal point, but the last two digits are
+  hundredths of a gallon, so `0 1046504 5` is 104,650.45 gal. The preset sets
+  `DecimalShift = -2` for that. Confirmed on Sean's 1" iPERL: the last digits race whenever a
+  tap runs. Check yours the same way, or compare with a water bill; whole gallons would be `0`.
 - **Set the previous value**: in the main UI, **Set "Previous Value"** to the number on the meter.
   The sanity checks (no going backwards, at most 30 gal/min) compare against it.
 

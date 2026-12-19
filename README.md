@@ -112,6 +112,8 @@ network:
 
 1. On your phone, join the Wi-Fi network **`AI-on-the-Edge`**. It has no password.
 2. In the phone's browser, type **`192.168.4.1`**. No page pops up on its own; you have to type it.
+   This address is the same for everyone. It belongs to the camera's own temporary setup network,
+   not to your home network, and it goes away once the camera joins your Wi-Fi.
 3. Type your home Wi-Fi name and password exactly. It's 2.4 GHz only; most routers offer that
    alongside 5 GHz under the same name. Save, then reboot from the page.
 4. Rejoin your normal Wi-Fi. After a minute or two the camera answers at
@@ -197,9 +199,11 @@ There are no analog dials on an iPERL, so skip the analog step.
 
 ![Set previous value page](docs/images/setup/06-previous-value.png)
 
-The iPERL shows nine digits with **no decimal point**. The **last two are hundredths of a gallon**:
-`0 1046565 0` is **104,656.50 gallons**. Run a tap and the last digits race. The preset already divides
-by 100 (`DecimalShift = -2`).
+The iPERL shows nine digits. A **tiny decimal point** sits before the last two. You can see it on the
+meter, but it's too small to show up in the camera's photo. So the **last two digits are hundredths of a
+gallon**: `0104656.50` on the meter is **104,656.50 gallons**. Run a tap and the last digits race. The
+preset already divides by 100 (`DecimalShift = -2`), so the camera reads the nine digits as one number
+and puts the point back.
 
 1. Finish the wizard. The camera starts reading every two minutes.
 2. Compare the overview page with the meter. Then **Set "Previous Value"** to the number on the meter,

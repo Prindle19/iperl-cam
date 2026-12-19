@@ -1,0 +1,94 @@
+# Quarterly water bill estimate from the camera's meter reading.
+#
+# Put this file in /config/packages/ and add to configuration.yaml:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# then restart. (Or create the same helpers and template sensors in the UI:
+# Settings > Devices & services > Helpers.)
+#
+# Rates below are for a bill of: flat water + sewer service charge per quarter, plus a
+# charge per 1,000 gallons, with the meter read truncated to whole 1,000s of gallons.
+# Brielle, NJ, 2026: $175 water + $70 sewer flat, $5.214 per 1,000 gal (from a bill:
+# $130 + $16 usage for 28 kgal). Change FLAT, RATE and the reading months to match your bill.
+
+input_number:
+  water_last_bill_reading:
+    name: Water last bill reading
+    unit_of_measurement: kgal
+    min: 0
+    max: 99999
+    step: 1
+    mode: box
+    icon: mdi:counter
+
+input_datetime:
+  water_last_bill_read_date:
+    name: Water last bill read date
+    has_date: true
+    has_time: false
+
+template:
+  - sensor:
+      - name: Water used this billing period
+        unique_id: water_used_this_billing_period
+        unit_of_measurement: gal
+        device_class: water
+        state_class: total          # water + measurement is rejected by HA
+        availability: "{{ has_value('sensor.iperl_cam_value') }}"
+        state: >
+          {{ (states('sensor.iperl_cam_value')|float
+              - states('input_number.water_last_bill_reading')|float * 1000) | round(0) }}
+
+      - name: Water billed units so far
+        unique_id: water_billed_units_so_far
+        unit_of_measurement: kgal   # no device_class: HA's water class has no kgal
+        availability: "{{ has_value('sensor.iperl_cam_value') }}"
+        state: >
+          {{ ((states('sensor.iperl_cam_value')|float / 1000) | round(0, 'floor')
+              - states('input_number.water_last_bill_reading')|float) | int }}
+
+      - name: Water bill estimate so far
+        unique_id: water_bill_estimate_so_far
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        availability: "{{ has_value('sensor.water_billed_units_so_far') }}"
+        state: >
+          {% set FLAT = 245 %}{% set RATE = 5.214 %}
+          {{ (FLAT + states('sensor.water_billed_units_so_far')|float * RATE) | round(2) }}
+
+      - name: Water bill projected
+        unique_id: water_bill_projected
+        unit_of_measurement: USD
+        device_class: monetary
+        availability: "{{ has_value('sensor.water_used_this_billing_period') }}"
+        state: >
+          {% set FLAT = 245 %}{% set RATE = 5.214 %}{% set DAYS_IN_PERIOD = 91 %}
+          {% set start = as_datetime(states('input_datetime.water_last_bill_read_date')) | as_local %}
+          {% set days = [((now() - start).total_seconds() / 86400), 1] | max %}
+          {% set used = states('sensor.water_used_this_billing_period')|float %}
+          {{ (FLAT + used / 1000 / days * DAYS_IN_PERIOD * RATE) | round(2) }}
+
+automation:
+  - id: water_new_billing_quarter
+    alias: Water - start new billing quarter
+    description: On the meter read day, store the reading the bill will use.
+    triggers:
+      - trigger: time
+        at: "00:05:00"
+    conditions:
+      - condition: template
+        value_template: "{{ now().day == 16 and now().month in [2, 5, 8, 11] }}"
+      - condition: template
+        value_template: "{{ has_value('sensor.iperl_cam_value') }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.water_last_bill_reading
+        data:
+          value: "{{ (states('sensor.iperl_cam_value')|float / 1000) | round(0, 'floor') }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.water_last_bill_read_date
+        data:
+          date: "{{ now().date() }}"

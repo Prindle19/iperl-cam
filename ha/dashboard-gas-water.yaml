@@ -1,0 +1,440 @@
+# Gas & Water dashboard for Home Assistant (storage-mode dashboard, raw configuration editor).
+#
+# Needs from HACS: apexcharts-card (time-of-day, day-of-week, leak-check and temperature charts).
+# Everything else is built in.
+#
+# Entities used (rename to yours):
+#   sensor.iperl_cam_value            water meter total, gal (created by the camera via MQTT discovery)
+#   sensor.iperl_cam_value_cost       created by the Energy dashboard when you give water a price
+#   sensor.iperl_cam_rate_per_time_unit, sensor.iperl_cam_error, binary_sensor.iperl_cam_problem, ...
+#   sensor.water_bill_*  input_number.water_last_bill_reading  input_datetime.water_last_bill_read_date
+#                                     from ha/water-bill.yaml
+#   sensor.gas_meter, sensor.gas_meter_cost, sensor.outdoor_temperature
+#                                     optional gas view; delete it if you have no gas meter in HA
+#
+# Install: Settings > Dashboards > Add dashboard > New dashboard from scratch, open it,
+# pencil > three dots > Raw configuration editor, paste this file, Save.
+title: Gas & Water
+views:
+- title: Water
+  path: water
+  icon: mdi:water
+  cards:
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: statistic
+      name: Water today
+      entity: sensor.iperl_cam_value
+      stat_type: change
+      period:
+        calendar:
+          period: day
+      icon: mdi:water
+    - type: statistic
+      name: This week
+      entity: sensor.iperl_cam_value
+      stat_type: change
+      period:
+        calendar:
+          period: week
+      icon: mdi:calendar-week
+    - type: statistic
+      name: This month
+      entity: sensor.iperl_cam_value
+      stat_type: change
+      period:
+        calendar:
+          period: month
+      icon: mdi:calendar-month
+    - type: statistic
+      name: Cost this month (usage)
+      entity: sensor.iperl_cam_value_cost
+      stat_type: change
+      period:
+        calendar:
+          period: month
+      icon: mdi:currency-usd
+  - type: entities
+    title: Water bill (quarterly)
+    entities:
+    - entity: sensor.water_bill_estimate_so_far
+      name: Bill so far (incl. $245 flat)
+    - entity: sensor.water_bill_projected
+      name: Projected bill this quarter
+    - entity: sensor.water_used_this_billing_period
+      name: Used since last reading
+    - entity: sensor.water_billed_units_so_far
+      name: Billed units so far (1,000 gal)
+    - entity: input_number.water_last_bill_reading
+      name: Last bill reading (1,000 gal)
+    - entity: input_datetime.water_last_bill_read_date
+      name: Last bill read date
+    footer:
+      type: buttons
+      entities: []
+  - type: history-graph
+    title: Flow rate, last 24 hours
+    hours_to_show: 24
+    entities:
+    - entity: sensor.iperl_cam_rate_per_time_unit
+      name: gal/min
+  - type: statistics-graph
+    title: Water per hour, last 2 days
+    entities:
+    - sensor.iperl_cam_value
+    stat_types:
+    - change
+    period: hour
+    days_to_show: 2
+    chart_type: bar
+    hide_legend: true
+  - type: statistics-graph
+    title: Water per day, last 30 days
+    entities:
+    - sensor.iperl_cam_value
+    stat_types:
+    - change
+    period: day
+    days_to_show: 30
+    chart_type: bar
+    hide_legend: true
+  - type: statistics-graph
+    title: Water cost per day, last 30 days (usage only)
+    entities:
+    - sensor.iperl_cam_value_cost
+    stat_types:
+    - change
+    period: day
+    days_to_show: 30
+    chart_type: bar
+    hide_legend: true
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Water by time of day (avg, last 28 days)
+      show_states: false
+    graph_span: 24h
+    span:
+      start: day
+    yaxis:
+    - decimals: 2
+    apex_config:
+      xaxis:
+        labels:
+          format: htt
+      tooltip:
+        x:
+          format: h:00 TT
+    series:
+    - entity: sensor.iperl_cam_value
+      name: Avg gal per hour
+      type: column
+      color: '#3a86ff'
+      unit: gal
+      data_generator: |-
+        return (async () => { const days=28; const end=new Date(); const start=new Date(end.getTime()-days*864e5);
+        const r=await hass.callWS({type:'recorder/statistics_during_period',start_time:start.toISOString(),end_time:end.toISOString(),statistic_ids:['sensor.iperl_cam_value'],period:'hour',types:['change']});
+        const rows=(r['sensor.iperl_cam_value']||[]).filter(x=>x.change!=null);
+        const n=Math.max(1,new Set(rows.map(x=>new Date(x.start).toDateString())).size);
+        const sum=Array(24).fill(0); rows.forEach(x=>{sum[new Date(x.start).getHours()]+=x.change;});
+        const base=new Date(); base.setHours(0,0,0,0);
+        return sum.map((s,i)=>[base.getTime()+i*36e5, Math.round(s/n*1000)/1000]); })();
+      show:
+        legend_value: false
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Water by day of week (avg, last 12 weeks)
+      show_states: false
+    graph_span: 7d
+    span:
+      start: isoWeek
+    yaxis:
+    - decimals: 1
+    apex_config:
+      xaxis:
+        labels:
+          format: ddd
+      tooltip:
+        x:
+          format: dddd
+    series:
+    - entity: sensor.iperl_cam_value
+      name: Avg gal per day
+      type: column
+      color: '#3a86ff'
+      unit: gal
+      data_generator: |-
+        return (async () => { const end=new Date(); const start=new Date(end.getTime()-12*7*864e5);
+        const r=await hass.callWS({type:'recorder/statistics_during_period',start_time:start.toISOString(),end_time:end.toISOString(),statistic_ids:['sensor.iperl_cam_value'],period:'day',types:['change']});
+        const rows=(r['sensor.iperl_cam_value']||[]).filter(x=>x.change!=null && new Date(x.start).toDateString()!==new Date().toDateString());
+        const sum=Array(7).fill(0), cnt=Array(7).fill(0);
+        rows.forEach(x=>{const d=(new Date(x.start).getDay()+6)%7; sum[d]+=x.change; cnt[d]++;});
+        const mon=new Date(); mon.setHours(0,0,0,0); mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+        return sum.map((s,i)=>[mon.getTime()+i*864e5+12*36e5, cnt[i]?Math.round(s/cnt[i]*100)/100:0]); })();
+      show:
+        legend_value: false
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Overnight use 1–5 am (leak check)
+      show_states: false
+    graph_span: 14d
+    span:
+      end: day
+    yaxis:
+    - decimals: 1
+      min: 0
+    series:
+    - entity: sensor.iperl_cam_value
+      name: gal 1–5 am
+      type: column
+      color: '#ff6b6b'
+      unit: gal
+      data_generator: |-
+        return (async () => { const end=new Date(); const start=new Date(end.getTime()-14*864e5);
+        const r=await hass.callWS({type:'recorder/statistics_during_period',start_time:start.toISOString(),end_time:end.toISOString(),statistic_ids:['sensor.iperl_cam_value'],period:'hour',types:['change']});
+        const m={}; (r['sensor.iperl_cam_value']||[]).forEach(x=>{const d=new Date(x.start); const hr=d.getHours(); if(hr>=1&&hr<5&&x.change!=null){d.setHours(12,0,0,0); m[d.getTime()]=(m[d.getTime()]||0)+x.change;}});
+        return Object.entries(m).map(([t,v])=>[+t, Math.round(v*100)/100]).sort((a,b)=>a[0]-b[0]); })();
+  - type: statistics-graph
+    title: Water per week, last 6 months
+    entities:
+    - sensor.iperl_cam_value
+    stat_types:
+    - change
+    period: week
+    days_to_show: 182
+    chart_type: bar
+    hide_legend: true
+  - type: statistics-graph
+    title: Water per month, last 12 months
+    entities:
+    - sensor.iperl_cam_value
+    stat_types:
+    - change
+    period: month
+    days_to_show: 365
+    chart_type: bar
+    hide_legend: true
+  - type: entities
+    title: Meter camera
+    entities:
+    - entity: sensor.iperl_cam_value
+      name: Meter reading
+    - entity: sensor.iperl_cam_error
+      name: Last read
+    - entity: binary_sensor.iperl_cam_problem
+      name: Problem
+    - entity: sensor.iperl_cam_timestamp
+      name: Last reading at
+    - entity: sensor.iperl_cam_wifirssi
+      name: Wi-Fi signal
+- title: Gas
+  path: gas
+  icon: mdi:fire
+  cards:
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+    - type: statistic
+      name: Gas today
+      entity: sensor.gas_meter
+      stat_type: change
+      period:
+        calendar:
+          period: day
+      icon: mdi:fire
+    - type: statistic
+      name: This week
+      entity: sensor.gas_meter
+      stat_type: change
+      period:
+        calendar:
+          period: week
+      icon: mdi:calendar-week
+    - type: statistic
+      name: This month
+      entity: sensor.gas_meter
+      stat_type: change
+      period:
+        calendar:
+          period: month
+      icon: mdi:calendar-month
+    - type: statistic
+      name: Cost this month
+      entity: sensor.gas_meter_cost
+      stat_type: change
+      period:
+        calendar:
+          period: month
+      icon: mdi:currency-usd
+  - type: statistics-graph
+    title: Gas per hour, last 2 days
+    entities:
+    - sensor.gas_meter
+    stat_types:
+    - change
+    period: hour
+    days_to_show: 2
+    chart_type: bar
+    hide_legend: true
+  - type: statistics-graph
+    title: Gas per day, last 30 days
+    entities:
+    - sensor.gas_meter
+    stat_types:
+    - change
+    period: day
+    days_to_show: 30
+    chart_type: bar
+    hide_legend: true
+  - type: statistics-graph
+    title: Gas cost per day, last 30 days
+    entities:
+    - sensor.gas_meter_cost
+    stat_types:
+    - change
+    period: day
+    days_to_show: 30
+    chart_type: bar
+    hide_legend: true
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Gas vs outdoor temperature (daily)
+      show_states: false
+    graph_span: 30d
+    span:
+      end: day
+    yaxis:
+    - id: gas
+      decimals: 1
+      min: 0
+    - id: temp
+      opposite: true
+      decimals: 0
+    series:
+    - entity: sensor.gas_meter
+      name: Gas
+      type: column
+      color: '#c06c84'
+      unit: CCF
+      yaxis_id: gas
+      statistics:
+        type: change
+        period: day
+        align: start
+      group_by:
+        duration: 1d
+        func: last
+    - entity: sensor.outdoor_temperature
+      name: Avg outdoor °F
+      type: line
+      color: '#355c7d'
+      yaxis_id: temp
+      statistics:
+        type: mean
+        period: day
+        align: start
+      group_by:
+        duration: 1d
+        func: avg
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Gas by time of day (avg, last 28 days)
+      show_states: false
+    graph_span: 24h
+    span:
+      start: day
+    yaxis:
+    - decimals: 2
+    apex_config:
+      xaxis:
+        labels:
+          format: htt
+      tooltip:
+        x:
+          format: h:00 TT
+    series:
+    - entity: sensor.gas_meter
+      name: Avg CCF per hour
+      type: column
+      color: '#c06c84'
+      unit: CCF
+      data_generator: |-
+        return (async () => { const days=28; const end=new Date(); const start=new Date(end.getTime()-days*864e5);
+        const r=await hass.callWS({type:'recorder/statistics_during_period',start_time:start.toISOString(),end_time:end.toISOString(),statistic_ids:['sensor.gas_meter'],period:'hour',types:['change']});
+        const rows=(r['sensor.gas_meter']||[]).filter(x=>x.change!=null);
+        const n=Math.max(1,new Set(rows.map(x=>new Date(x.start).toDateString())).size);
+        const sum=Array(24).fill(0); rows.forEach(x=>{sum[new Date(x.start).getHours()]+=x.change;});
+        const base=new Date(); base.setHours(0,0,0,0);
+        return sum.map((s,i)=>[base.getTime()+i*36e5, Math.round(s/n*1000)/1000]); })();
+      show:
+        legend_value: false
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Gas by day of week (avg, last 12 weeks)
+      show_states: false
+    graph_span: 7d
+    span:
+      start: isoWeek
+    yaxis:
+    - decimals: 1
+    apex_config:
+      xaxis:
+        labels:
+          format: ddd
+      tooltip:
+        x:
+          format: dddd
+    series:
+    - entity: sensor.gas_meter
+      name: Avg CCF per day
+      type: column
+      color: '#c06c84'
+      unit: CCF
+      data_generator: |-
+        return (async () => { const end=new Date(); const start=new Date(end.getTime()-12*7*864e5);
+        const r=await hass.callWS({type:'recorder/statistics_during_period',start_time:start.toISOString(),end_time:end.toISOString(),statistic_ids:['sensor.gas_meter'],period:'day',types:['change']});
+        const rows=(r['sensor.gas_meter']||[]).filter(x=>x.change!=null && new Date(x.start).toDateString()!==new Date().toDateString());
+        const sum=Array(7).fill(0), cnt=Array(7).fill(0);
+        rows.forEach(x=>{const d=(new Date(x.start).getDay()+6)%7; sum[d]+=x.change; cnt[d]++;});
+        const mon=new Date(); mon.setHours(0,0,0,0); mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+        return sum.map((s,i)=>[mon.getTime()+i*864e5+12*36e5, cnt[i]?Math.round(s/cnt[i]*100)/100:0]); })();
+      show:
+        legend_value: false
+  - type: statistics-graph
+    title: Gas per week, last 6 months
+    entities:
+    - sensor.gas_meter
+    stat_types:
+    - change
+    period: week
+    days_to_show: 182
+    chart_type: bar
+    hide_legend: true
+  - type: statistics-graph
+    title: Gas per month, last 12 months
+    entities:
+    - sensor.gas_meter
+    stat_types:
+    - change
+    period: month
+    days_to_show: 365
+    chart_type: bar
+    hide_legend: true
+  - type: statistics-graph
+    title: Gas cost per month, last 12 months
+    entities:
+    - sensor.gas_meter_cost
+    stat_types:
+    - change
+    period: month
+    days_to_show: 365
+    chart_type: bar
+    hide_legend: true

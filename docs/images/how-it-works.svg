@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6472"/></marker>
+  </defs>
+  <rect width="1000" height="300" rx="18" fill="#f5f7fa"/>
+  <!-- meter -->
+  <g transform="translate(40,60)">
+    <rect width="190" height="180" rx="14" fill="#fff" stroke="#d5dbe3"/>
+    <circle cx="95" cy="78" r="50" fill="#3c4048"/>
+    <rect x="52" y="64" width="86" height="22" rx="3" fill="#b9cf8f"/>
+    <text x="95" y="81" text-anchor="middle" font-size="11" font-family="Menlo, monospace" fill="#2b3a1a">0104656 79</text>
+    <text x="95" y="152" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2630">Sensus iPERL</text>
+    <text x="95" y="170" text-anchor="middle" font-size="12" fill="#5b6472">LCD register, gallons</text>
+  </g>
+  <!-- camera -->
+  <g transform="translate(290,60)">
+    <rect width="190" height="180" rx="14" fill="#fff" stroke="#d5dbe3"/>
+    <rect x="55" y="28" width="80" height="70" rx="6" fill="#1d4f91"/>
+    <circle cx="95" cy="63" r="16" fill="#111"/><circle cx="95" cy="63" r="7" fill="#3a3f48"/>
+    <rect x="120" y="34" width="9" height="9" rx="2" fill="#fff6c8"/>
+    <text x="95" y="134" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2630">ESP32-CAM</text>
+    <text x="95" y="152" text-anchor="middle" font-size="12" fill="#5b6472">photo every 2 min, flash LED</text>
+    <text x="95" y="168" text-anchor="middle" font-size="12" fill="#5b6472">reads digits on the board</text>
+  </g>
+  <!-- HA -->
+  <g transform="translate(540,60)">
+    <rect width="190" height="180" rx="14" fill="#fff" stroke="#d5dbe3"/>
+    <path d="M95 28 L140 66 L140 106 L50 106 L50 66 Z" fill="#18bcf2"/>
+    <circle cx="95" cy="76" r="9" fill="#fff"/>
+    <text x="95" y="134" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2630">Home Assistant</text>
+    <text x="95" y="152" text-anchor="middle" font-size="12" fill="#5b6472">MQTT discovery:</text>
+    <text x="95" y="168" text-anchor="middle" font-size="12" fill="#5b6472">water sensor, gal, total_increasing</text>
+  </g>
+  <!-- outputs -->
+  <g transform="translate(790,40)">
+    <rect width="175" height="62" rx="12" fill="#fff" stroke="#d5dbe3"/>
+    <text x="16" y="28" font-size="15" font-weight="700" fill="#1f2630">Energy dashboard</text>
+    <text x="16" y="47" font-size="12" fill="#5b6472">water use and cost</text>
+    <rect y="80" width="175" height="62" rx="12" fill="#fff" stroke="#d5dbe3"/>
+    <text x="16" y="108" font-size="15" font-weight="700" fill="#1f2630">Gas &amp; Water view</text>
+    <text x="16" y="127" font-size="12" fill="#5b6472">trends, time of day, leaks</text>
+    <rect y="160" width="175" height="62" rx="12" fill="#fff" stroke="#d5dbe3"/>
+    <text x="16" y="188" font-size="15" font-weight="700" fill="#1f2630">Bill estimate</text>
+    <text x="16" y="207" font-size="12" fill="#5b6472">so far and projected</text>
+  </g>
+  <g stroke="#5b6472" stroke-width="2.5" fill="none" marker-end="url(#a)">
+    <path d="M232 150 H286"/>
+    <path d="M482 150 H536"/>
+    <path d="M732 150 C760 150 760 71 786 71"/>
+    <path d="M732 150 H786"/>
+    <path d="M732 150 C760 150 760 231 786 231"/>
+  </g>
+  <text x="259" y="138" text-anchor="middle" font-size="11" fill="#5b6472">photo</text>
+  <text x="509" y="138" text-anchor="middle" font-size="11" fill="#5b6472">MQTT</text>
+  <text x="500" y="285" text-anchor="middle" font-size="12" fill="#8a93a1">Wi-Fi, no cloud: the reading never leaves your network</text>
+</svg>

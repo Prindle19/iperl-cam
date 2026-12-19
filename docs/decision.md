@@ -22,7 +22,7 @@ No fork, no compiling.
 
 ## Why
 
-- **It already does every step Sean listed**: setup access point for Wi-Fi, a calibration
+- **It already does every step the project needed**: setup access point for Wi-Fi, a calibration
   web UI with LED and exposure control and live preview, digit boxes, sanity checks, and
   Home Assistant discovery. The only gap was a focus aid, added as `html/focus.html`
   (it uses the firmware's own `/capture_with_flashlight` endpoint; same-origin, so no
@@ -51,7 +51,7 @@ No fork, no compiling.
   (`code/main/softAP.cpp`).
 - MQTT meter types: `water_gal` and `water_l` are documented as **not supported by
   Home Assistant 2025.7 and later**; `water_gal_min` (gal with gal/min rate) is.
-  Sean's Home Assistant is 2026.12.
+  The reference install runs Home Assistant 2026.12.
 - Topics: `<MainTopic>/main/value`, `/main/rate_per_time_unit`, `/main/error`,
   availability on `<MainTopic>/connection` (`connected` / `connection lost`).
 

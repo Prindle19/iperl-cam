@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1000" height="330" rx="18" fill="#f5f7fa"/>
+  <g font-size="12" fill="#5b6472">
+    <!-- row 1 -->
+    <g transform="translate(30,40)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#e0553a"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">1</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Print</text>
+      <text x="16" y="62">The hood, matte black</text><text x="16" y="80">PLA, no supports</text>
+    </g>
+    <g transform="translate(222,40)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#e0553a"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">2</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Flash</text>
+      <text x="16" y="62">Chrome Web Installer,</text><text x="16" y="80">one click, no terminal</text>
+    </g>
+    <g transform="translate(414,40)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#e0553a"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">3</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">SD card</text>
+      <text x="16" y="62">Unzip the release onto</text><text x="16" y="80">a FAT32 card</text>
+    </g>
+    <g transform="translate(606,40)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#e0553a"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">4</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Wi-Fi</text>
+      <text x="16" y="62">Join AI-on-the-Edge,</text><text x="16" y="80">open 192.168.4.1</text>
+    </g>
+    <g transform="translate(798,40)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#e0553a"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">5</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Mount</text>
+      <text x="16" y="62">Lid off, hood on,</text><text x="16" y="80">zip ties, power</text>
+    </g>
+    <!-- row 2 -->
+    <g transform="translate(30,186)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#2f7de1"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">6</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Focus</text>
+      <text x="16" y="62">/focus.html: turn the</text><text x="16" y="80">lens to peak sharpness</text>
+    </g>
+    <g transform="translate(222,186)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#2f7de1"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">7</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Reference</text>
+      <text x="16" y="62">Level, bright, glare-</text><text x="16" y="80">free picture</text>
+    </g>
+    <g transform="translate(414,186)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#2f7de1"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">8</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Marks + digits</text>
+      <text x="16" y="62">Two alignment marks,</text><text x="16" y="80">nine digit boxes</text>
+    </g>
+    <g transform="translate(606,186)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#2f7de1"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">9</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Check</text>
+      <text x="16" y="62">Match the meter, set</text><text x="16" y="80">the previous value</text>
+    </g>
+    <g transform="translate(798,186)">
+      <rect width="170" height="104" rx="12" fill="#fff" stroke="#d5dbe3"/>
+      <circle cx="26" cy="28" r="15" fill="#18a058"/><text x="26" y="33" text-anchor="middle" fill="#fff" font-weight="700" font-size="14">10</text>
+      <text x="50" y="33" font-size="15" font-weight="700" fill="#1f2630">Home Assistant</text>
+      <text x="16" y="62">MQTT login, Energy,</text><text x="16" y="80">dashboard</text>
+    </g>
+  </g>
+  <g stroke="#9aa3b0" stroke-width="2" fill="none">
+    <path d="M200 92 H222"/><path d="M392 92 H414"/><path d="M584 92 H606"/><path d="M776 92 H798"/>
+    <path d="M883 144 V160 H115 V186"/>
+    <path d="M200 238 H222"/><path d="M392 238 H414"/><path d="M584 238 H606"/><path d="M776 238 H798"/>
+  </g>
+  <text x="30" y="24" font-size="12" font-weight="700" fill="#e0553a">BUILD — at a desk</text>
+  <text x="132" y="178" font-size="12" font-weight="700" fill="#2f7de1">CALIBRATE — at the meter, in a browser</text>
+  <text x="970" y="318" text-anchor="end" font-size="11" fill="#8a93a1">several hours of printing, then about an hour of setup</text>
+</svg>

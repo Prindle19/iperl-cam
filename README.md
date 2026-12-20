@@ -173,7 +173,8 @@ This project adds a focus page that scores sharpness live.
 ![Reference image page: rotation, LED intensity, brightness and contrast](docs/images/setup/03-reference-image.png)
 
 **Create New Reference**, then adjust until the digits are **level, sharp and evenly lit**.
-The preset uses rotation **88°**, LED intensity **20**, and a zoom of the center of the sensor. If your
+The preset uses rotation **88°**, LED intensity **100** with a **fixed exposure of 800** (auto exposure
+off), and a zoom of the center of the sensor. The fixed exposure matters: see [Known issues](#known-issues). If your
 digits look tilted, change the rotation by a degree or two. Save.
 
 ### 7.3 Alignment marks
@@ -284,12 +285,16 @@ Then set **Last bill reading** and **Last bill read date** from your most recent
 
 ## Known issues
 
-- **7 vs 1, and 6 vs 5.** The digit model (`dig-class11`) sometimes confuses these on the iPERL's LCD.
-  The reason seems to be how the top bar of a 7 and the lower-left bar of a 6 show up from directly
-  above. A wrong reading **lower** than the last good one is rejected (`Neg. Rate` on the overview). A
-  wrong reading slightly **higher** gets through and costs a few gallons until the next correct one.
-  Ideas being tried: the `dig-class100` and `dig-cont` models (Settings → Configuration → Digits),
-  slightly taller boxes, and sending training images upstream.
+- **Torn pictures in the dark (fixed in the preset).** With auto exposure in an unlit room, the
+  ESP32-CAM exposes so long that the picture tears: the top half of each digit shifts sideways from the
+  bottom half, and every model misreads it. In a night test, 15 of 18 auto-exposure photos were torn.
+  The preset turns auto exposure off (`CamAec = false`, `CamAec2 = false`), sets `CamAecValue = 800`
+  and the LED to 100. Exposures from 650 to 1000 all read correctly; 400 was too dark and 1200 tore.
+- **7 vs 1, and 6 vs 5.** `dig-class11_1910` sometimes confused these on the iPERL's LCD. The preset
+  uses `dig-class11_1900`, which read every clean test photo correctly; `dig-class100` misread even
+  clean ones. A wrong reading **lower** than the last good one is rejected (`Neg. Rate` on the
+  overview); a wrong reading slightly **higher** gets through and costs a few gallons until the next
+  correct one.
 - **A correction can show as negative use.** If a bad high reading got through and you then set the
   previous value back down, Home Assistant counts the drop as negative water for that hour. Fix it in
   **Developer tools → Statistics → `sensor.iperl_cam_value` → adjust sum** for that hour.
@@ -307,7 +312,8 @@ Then set **Last bill reading** and **Last bill read date** from your most recent
 | Can't find the `AI-on-the-Edge` network | Wait two minutes after power-on. Make sure `wlan.ini` is **not** on the card. |
 | `iperl-cam.local` won't open | Use the IP address from your router. Some Android phones don't resolve `.local`. |
 | Picture is blurry | Turn the lens in further: [7.1](#71-focus-and-glare-iperl-camlocalfocushtml). |
-| Bright white blob on the digits | Lower LED intensity, or add a paper diffuser over the LED. |
+| Bright white blob on the digits | Lower LED intensity and raise `CamAecValue` a little (stay under ~1000), or add a paper diffuser over the LED. |
+| Digits look torn or doubled | Auto exposure is on in a dark room. Use the preset's fixed exposure (`CamAec = false`, `CamAecValue = 800`). |
 | `Neg. Rate` errors that don't stop | A bad high reading got accepted. Set the previous value to the real meter number. |
 | Entities `Unavailable` in Home Assistant | The camera rebooted or dropped Wi-Fi. Check the antenna and power. |
 
